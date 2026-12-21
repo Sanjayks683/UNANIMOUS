@@ -1,0 +1,17 @@
+# MPF300-SPLASH-KIT, schematic DVP-100-000496-004 rev 4, sheets 8, 10, 11, 20.
+set_io -port_name {clk} -pin_name H7 -fixed true -io_std LVCMOS33
+set_io -port_name {reset_n} -pin_name N4 -fixed true -io_std LVCMOS33
+set_io -port_name {buttons_n[0]} -pin_name L6 -fixed true -io_std LVCMOS33
+set_io -port_name {buttons_n[1]} -pin_name M7 -fixed true -io_std LVCMOS33
+set_io -port_name {buttons_n[2]} -pin_name K5 -fixed true -io_std LVCMOS33
+set_io -port_name {buttons_n[3]} -pin_name K4 -fixed true -io_std LVCMOS33
+set_io -port_name {leds[0]} -pin_name P7 -fixed true -io_std LVCMOS33
+set_io -port_name {leds[1]} -pin_name P8 -fixed true -io_std LVCMOS33
+set_io -port_name {leds[2]} -pin_name N7 -fixed true -io_std LVCMOS33
+set_io -port_name {leds[3]} -pin_name N8 -fixed true -io_std LVCMOS33
+set_io -port_name {leds[4]} -pin_name N6 -fixed true -io_std LVCMOS33
+set_io -port_name {leds[5]} -pin_name N5 -fixed true -io_std LVCMOS33
+set_io -port_name {leds[6]} -pin_name M8 -fixed true -io_std LVCMOS33
+set_io -port_name {leds[7]} -pin_name M9 -fixed true -io_std LVCMOS33
+# FT4232H channel C RXD (CD1). R5 is driven by the bridge.
+set_io -port_name {tx} -pin_name R4 -fixed true -io_std LVCMOS33

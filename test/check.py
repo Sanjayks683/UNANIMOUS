@@ -82,5 +82,24 @@ def sweep():
         print(*key, count)
 
 
+def board_test():
+    serial = run_simulation('board_tb', 'rtl/approach.v', 'rtl/report_tx.v',
+                            'rtl/splash.v', 'test/board_tb.sv')
+    frames = [line for line in serial.splitlines() if line.startswith('@')]
+    assert len(frames) == 4
+    for fault, frame in enumerate(frames):
+        payload = bytes.fromhex(frame[1:])
+        assert len(payload) == 17 and payload[:3] == bytes([1, 20, fault])
+        checksum = 0
+        for byte in payload:
+            checksum ^= byte
+        assert checksum == 0, frame
+        observed = [payload[4], payload[2], payload[3], *payload[5:12],
+                    int.from_bytes(payload[12:14], 'big'), int.from_bytes(payload[14:16], 'big')]
+        assert observed == expected(20, fault, 47), frame
+    print('Board controls and four decoded serial records passed')
+
+
 if __name__ == '__main__':
     sweep()
+    board_test()

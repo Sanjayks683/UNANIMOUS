@@ -19,6 +19,21 @@ python test/check.py
 
 The test compiles the RTL and compares its recorded decisions and final distances with an independent trajectory calculation. It checks 21 speeds from 1 to 3 m/s. Each speed has a control run and 131 injection times for each of three faults. Late injections include runs that have already finished. The plot uses the shared freeze case at speed 20 and tick 47 from this sweep.
 
+## Run on the Splash Kit
+
+The target is the MPF300T-1FCG484E on the Rev 4 MPF300-SPLASH-KIT. With licensed Libero SoC 2026.1 on PATH, run these commands from PowerShell in a clean checkout. The script stops after generating FPGA array data. Use Libero's Program Design flow to load the resulting project if the board is ready to be overwritten.
+
+```powershell
+libero.exe "SCRIPT:$PWD/board/build.tcl"
+python test/route.py
+```
+
+Press SW2 to reset. Hold SW3 to cycle between LED1, LED2 and LED3 for 1, 2 and 3 m/s. Release to start. Press SW4 for one frozen controller, SW5 for a shared freeze or SW6 for raw sensor loss. The first fault sticks. A tap of SW3 restarts at the same speed. Each 50 ms of motion takes 150 ms on the board.
+
+During the approach, lit LEDs show feasible delays at the last braking decision. After the run, LED8 and LED7 mean contact for the voter and supervised robot respectively. LED6 through LED4 show GO votes at the first supervised brake. LED2 and LED1 encode the reason in binary (1 for distance or vote, 2 for stale shared data, 3 for raw loss). A collision can occur before any brake is issued. Channel C repeats the last record at 115200 baud, 8N1. Keep the adapter connected to retain the record until restart or reset.
+
+Pin assignments come from sheets 8, 10, 11 and 20 of the [Microchip Rev 4 schematic](https://ww1.microchip.com/downloads/aemDocuments/documents/FPGA/ProductDocuments/ReferenceManuals/POLARFIRE_SPLASH+KIT_REV-4_SCH_010423_01.pdf). The buttons pull low and the LEDs light high. Only R4 transmits to FTDI. The timing constraints exclude asynchronous external inputs and unclocked outputs. The 50 MHz clock drives all internal logic.
+
 ## How it works
 
 A model tick represents 50 ms. The controllers compare distance with the space needed to coast one tick and brake at 2 m/s². A, B and C keep an extra 20, 10 and 0 mm respectively. The voter brakes when at least two controllers request it. Each robot latches its first brake command.
