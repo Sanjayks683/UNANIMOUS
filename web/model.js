@@ -86,7 +86,15 @@ function explain(run, tick) {
   const decision = `${count} of 3 voted GO. The monitor braked at ${seconds(run.guard)} (${triggers.join(' and ')}).`;
   if (event && run.injected > run.guard) return `${decision} ${event} Braking was already latched.`;
   const outcome = !run.guardGap && tick === run.ticks ? ' The brake came too late.' : '';
-  return `${event} ${decision}${outcome}`.trim();
+  let readings = '';
+  if (run.fault && run.injected <= run.guard) {
+    const cached = gapAt(run.speed, NEVER, Math.max(0, run.injected - 1)) / 20;
+    const current = gapAt(run.speed, NEVER, run.guard) / 20;
+    const feed = run.fault === 1 ? 'A' : 'all three controllers';
+    const raw = rawLost ? 'the raw input was unavailable' : `the raw input read ${current} cm`;
+    readings = ` At braking, ${feed} still read ${cached} cm and ${raw}.`;
+  }
+  return `${event} ${decision}${readings}${outcome}`.trim();
 }
 
 if (typeof module !== 'undefined') module.exports = {simulate, decode, gapAt, explain};
