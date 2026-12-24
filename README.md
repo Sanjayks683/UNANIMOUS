@@ -1,6 +1,6 @@
 # UNANIMOUS
 
-UNANIMOUS is a PolarFire experiment for robotics students. It runs two simulated warehouse robots toward the same obstacle to show how three controllers can agree on an old distance reading.
+UNANIMOUS is a SystemVerilog experiment for robotics students that runs two simulated warehouse robots on a PolarFire Splash Kit. One trusts three controllers that see 140 cm of open aisle and vote GO, while the other brakes on a fresh reading of 110 cm.
 
 ![A shared freeze at 2 m/s sends the voting robot into the barrier. The supervised robot stops 10 cm clear.](web/replay.png)
 
@@ -47,6 +47,27 @@ A model tick represents 50 ms. The controllers compare distance with the space n
 A single fault freezes A. A shared freeze keeps delivering an old sample to all three controllers. The separate braking monitor receives the shared sample ID, local tick, majority decision, braking limit, raw distance and a raw-valid bit. It subtracts the shared ID from the local tick to measure age. A changing distance with a repeated ID still triggers the watchdog. Repeated distances with fresh IDs pass the freshness check. After three stale ticks it brakes even if the vote is still GO. With raw sensor loss the supervisor also loses the distance check. The eight margin bits use the simulator's true position to predict positive clearance after zero through seven extra ticks of travel, including during raw sensor loss.
 
 The FPGA registers the decision one 50 MHz cycle (20 ns) after a model tick. That interval excludes switch synchronization, 10 ms of debounce, the wait for a tick (up to 150 ms) and the three-sample timeout.
+
+## Results
+
+In the default replay, the last fresh sample came from 2.30 s. At 2.45 s the robot has traveled another 30 cm. Braking from 2 m/s needs 100 cm, leaving **10 cm of clearance**. One more 50 ms tick would use all of it.
+
+The 8,274 runs in `python test/check.py` include 21 healthy runs. For each fault, 1,194 injections fall at or before the healthy braking tick, 399 arrive during braking and 1,158 miss the run entirely. The table counts only the first group. The two contact columns overlap when both robots hit.
+
+| Injected fault | Voting robot contacts | Supervised robot contacts |
+| --- | ---: | ---: |
+| One controller freezes | 0 | 0 |
+| Shared feed freezes | 1,194 | 0 |
+| Raw sensor lost | 1,194 | 41 |
+
+Libero SoC 2026.1 routed both designs for the same MPF300T at 50 MHz. The current design computes the stopping distance once per run and uses shifts and adds for travel. Both builds used zero uSRAM and LSRAM blocks.
+
+| Build | 4-LUTs | Flip-flops | Logic elements | Math blocks | Worst setup slack | Worst hold slack |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Baseline](https://github.com/Sanjayks683/UNANIMOUS/commit/48f99e6) | 1,379 | 912 | 1,410 | 12 | +8.196 ns | +0.071 ns |
+| [Monitor](https://github.com/Sanjayks683/UNANIMOUS/commit/4496913) | 1,214 | 525 | 1,256 | 1 | +12.285 ns | +0.072 ns |
+
+To reproduce the comparison, run each revision's `board/build.tcl` in a separate clean checkout. Use the current `test/route.py` in each checkout to read the layout, resource and SmartTime reports. Both runs had 15 locked pins and met multi-corner timing. Placement can vary between builds.
 
 ## Limits
 
