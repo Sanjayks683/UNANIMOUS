@@ -74,7 +74,7 @@ module approach (
             frozen_gap <= 12000;
             step <= 0;
             fault <= 0;
-            pending <= 0;
+            pending <= reset ? 2'd0 : inject;
             sample_id <= NEVER;
             fault_step <= NEVER;
             vote_step <= NEVER;

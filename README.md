@@ -32,7 +32,7 @@ libero.exe "SCRIPT:$PWD/board/build.tcl"
 python test/route.py
 ```
 
-Press SW2 to reset. Hold SW3 to cycle between LED1, LED2 and LED3 for 1, 2 and 3 m/s. Release to start. Press SW4 for one frozen controller, SW5 for a shared freeze or SW6 for raw sensor loss. The first fault sticks. A tap of SW3 restarts at the same speed. Each 50 ms of motion takes 150 ms on the board.
+Press SW2 to reset. Hold SW3 to cycle between LED1, LED2 and LED3 for 1, 2 and 3 m/s. Release to start. Press SW4 for one frozen controller, SW5 for a shared freeze or SW6 for raw sensor loss. A fault held when SW3 is released takes effect at tick zero. The first fault sticks. If several arrive together, SW6 takes priority over SW5, then SW4. A tap of SW3 restarts at the same speed. Each 50 ms of motion takes 150 ms on the board.
 
 During the approach, lit LEDs show feasible delays at the last braking decision. After the run, LED8 and LED7 mean contact for the voter and supervised robot respectively. LED6 through LED4 show GO votes at the first supervised brake. LED2 and LED1 encode the reason in binary (1 for distance or vote, 2 for stale shared data, 3 for raw loss). A collision can occur before any brake is issued. Channel C repeats the last record at 115200 baud, 8N1. Keep the adapter connected to retain the record until restart or reset.
 

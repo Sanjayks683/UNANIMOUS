@@ -39,9 +39,10 @@ module splash #(
             end
         end
     end
-    wire [3:0] rising = pressed & ~previous;
     wire start = previous[0] && !pressed[0];
-    wire [1:0] inject = rising[3] ? 3 : rising[2] ? 2 : rising[1] ? 1 : 0;
+    // Sample held faults on release of SW3, then accept only fresh presses.
+    wire [3:1] requests = start ? pressed[3:1] : pressed[3:1] & ~previous[3:1];
+    wire [1:0] inject = requests[3] ? 3 : requests[2] ? 2 : requests[1] ? 1 : 0;
     logic [$clog2(SELECT_CYCLES)-1:0] select_count;
     logic [1:0] choice;
     logic [$clog2(TICK_CYCLES)-1:0] clock_count;

@@ -37,6 +37,24 @@ module board_tb;
         end
     endtask
 
+    task automatic check_start_fault(input integer offset);
+        begin
+            buttons_n[0] = 0;
+            repeat (8) @(negedge clk);
+            if (offset < 0) buttons_n[2] = 0;
+            @(negedge clk);
+            buttons_n[0] = 1;
+            if (offset == 0) buttons_n[2] = 0;
+            @(negedge clk);
+            buttons_n[2] = 0;
+            repeat (24) @(negedge clk);
+            if (dut.fault !== 2 || dut.fault_step !== 0)
+                $fatal(1, "Lost SW5 at start offset %0d", offset);
+            buttons_n[2] = 1;
+            repeat (10) @(negedge clk);
+        end
+    endtask
+
     task automatic check_fault_priority;
         begin
             button(0, 8);
@@ -85,6 +103,9 @@ module board_tb;
         if (leds !== 2 || tx !== 1) $fatal(1, "Idle state");
         button(0, 2);
         if (dut.running) $fatal(1, "Accepted bounce");
+        check_start_fault(0);
+        check_start_fault(-1);
+        check_start_fault(1);
         check_fault_priority();
         check_contact_boundary();
         for (scenario = 0; scenario <= 3; scenario = scenario + 1) begin
