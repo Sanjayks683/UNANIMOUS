@@ -46,6 +46,17 @@ module monitor_tb;
         check(0, 1);
         raw_gap = brake_limit + 1;
         check(0, 0);
+        // A stale 140 cm reading labelled fresh, with no trustworthy raw
+        // path, can leave the monitor at GO through contact at tick 60.
+        raw_gap = 2800;
+        for (int i = 47; i <= 60; i++) begin
+            step = i;
+            sample_id = i;
+            raw_valid = 0;
+            check(0, 0);
+            raw_valid = 1;
+            check(0, 0);
+        end
         step = 2;
         sample_id = 255;
         check(3, 2);

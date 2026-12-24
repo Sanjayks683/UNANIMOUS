@@ -60,12 +60,36 @@ def expected(speed, fault, when):
     raise AssertionError('Reference model failed to terminate')
 
 
+def check_shared_freezes(runs):
+    # Keep the FPGA's brake tick fixed. Compare the remaining clearance
+    # with the extra travel from each disturbance applied separately.
+    unanimous = 0
+    delayed = Counter()
+    weaker = 0
+    for speed, votes, margin, clearance in runs:
+        unanimous += votes == 0b111
+        for delay_ms in (0, 10, 25, 50, 100):
+            # speed * delay_ms / 5 gives drift in half millimetres.
+            delayed[delay_ms] += 5 * clearance <= speed * delay_ms
+        # Margin bits predict positive clearance at multiples of 50 ms.
+        for ticks in range(8):
+            assert bool(margin & (1 << ticks)) == (clearance > ticks * 10 * speed)
+        # Dropping deceleration from 2.0 to 1.8 m/s² adds 1/9 of the stop distance.
+        weaker += 9 * clearance <= 5 * speed**2
+    print(f'{unanimous} of {len(runs)} shared freezes through braking had three GO votes')
+    print('extra coast (ms), projected contacts')
+    for delay_ms, contacts in sorted(delayed.items()):
+        print(delay_ms, contacts)
+    print(f'{weaker} projected contacts at 1.8 m/s^2 with no extra coast')
+
+
 def sweep():
     rows = run_simulation('sweep', 'rtl/braking_monitor.sv', 'rtl/approach.sv', 'test/sweep.sv')
     seen = set()
     outcomes = Counter()
     phases = Counter()
     healthy_brake = {}
+    shared_freezes = []
     for line in rows.splitlines():
         if not line or not line[0].isdigit():
             continue
@@ -83,6 +107,9 @@ def sweep():
             phases[fault, 'after brake'] += 1
         else:
             phases[fault, 'through brake'] += 1
+            if fault == 2:
+                votes, margin, clearance = actual[6], actual[8], actual[-1]
+                shared_freezes.append((speed, votes, margin, clearance))
         if fault <= 1:
             assert min(actual[-2:]) > 0, case
         if fault == 2:
@@ -96,6 +123,7 @@ def sweep():
     print('input fault, voter hit, protected hit, cases')
     for key, count in sorted(outcomes.items()):
         print(*key, count)
+    check_shared_freezes(shared_freezes)
 
 
 def board_test():

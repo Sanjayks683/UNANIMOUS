@@ -62,6 +62,16 @@ The 8,274 runs in `python test/check.py` include 21 healthy runs. For each fault
 | Shared feed freezes | 1,194 | 0 |
 | Raw sensor lost | 1,194 | 41 |
 
+Of the 1,194 shared freezes, 1,193 produced three GO votes at the supervised brake. At 2.6 m/s with a freeze at tick 33, A voted STOP and the other two voted GO.
+
+The smallest supervised clearance was 7.5 mm at 1.7 m/s. `test/check.py` uses each recorded clearance to ask how many stops would become contacts if the wheels kept moving at the original speed after the brake command. The brake tick stays fixed in these calculations.
+
+| Extra coasting time | 0 ms | 10 ms | 25 ms | 50 ms | 100 ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Projected contacts in 1,194 shared freezes | 0 | 5 | 11 | 62 | 83 |
+
+Reducing braking from 2 to 1.8 m/s² with zero extra delay adds one ninth to the stopping distance and projects 51 contacts. Each calculation changes one assumption at a time.
+
 Libero SoC 2026.1 routed both designs for the same MPF300T at 50 MHz. The current design computes the stopping distance once per run and uses shifts and adds for travel. Both builds used zero uSRAM and LSRAM blocks.
 
 | Build | 4-LUTs | Flip-flops | Logic elements | Math blocks | Worst setup slack | Worst hold slack |
@@ -73,7 +83,7 @@ To reproduce the comparison, run each revision's `board/build.tcl` in a separate
 
 ## Limits
 
-Both paths share the clock and the motion model. The experiment assumes constant braking and straight travel. Contact counts as a collision. Losing the raw sensor near the braking boundary can leave too little time for the watchdog. The sweep reports those collisions. This is a simulation of control decisions, with no physical actuator or safety certification.
+Both paths share the clock and the motion model. The experiment assumes constant braking and straight travel. Contact counts as a collision. The raw-loss scenario freezes the shared sequence and removes the raw distance together. Losing the raw sensor near the braking boundary can leave too little time for the watchdog. A source that republishes an old range with new IDs defeats the age check. If the raw reading is also unavailable or falsely reports clear space, the monitor can miss the obstacle entirely. This is a simulation of control decisions, with no physical actuator or safety certification.
 
 ## Licence and credits
 
