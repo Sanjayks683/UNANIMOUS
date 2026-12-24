@@ -100,6 +100,30 @@ module board_tb;
         end
     endtask
 
+    task automatic check_pair(input integer pause_cycles);
+        begin
+            buttons_n[2:1] = 2'b00;
+            button(0, 8);
+            buttons_n[2:1] = 2'b11;
+            repeat (12) @(negedge clk);
+            button(3, 8); // A manual request must not move the scheduled fault.
+            wait (dut.done);
+            @(negedge clk);
+            if (dut.initial_speed !== 20 || dut.fault_step !== 48 || dut.fault !== 2 ||
+                dut.brake_step !== 49 || dut.guard_gap !== 200 || leds !== 8'hB9)
+                $fatal(1, "Shared freeze preset");
+            receive_frame();
+            repeat (pause_cycles) @(negedge clk);
+            button(0, 8);
+            wait (dut.done);
+            @(negedge clk);
+            if (dut.initial_speed !== 20 || dut.fault_step !== 48 || dut.fault !== 3 ||
+                dut.brake_step !== 50 || dut.guard_gap !== 0 || leds !== 8'hFB)
+                $fatal(1, "Raw loss preset");
+            receive_frame();
+        end
+    endtask
+
     integer scenario;
     initial begin
         repeat (5) @(negedge clk);
@@ -135,6 +159,11 @@ module board_tb;
         if (dut.initial_speed !== 30) $fatal(1, "Speed selector");
         button(0, 40);
         if (dut.initial_speed !== 10) $fatal(1, "Speed wrap");
+        check_pair(0);
+        check_pair(250);
+        button(0, 8);
+        wait (dut.step == 51);
+        if (dut.fault !== 0 || dut.initial_speed !== 20) $fatal(1, "Preset persisted");
         reset_n = 0;
         repeat (4) @(negedge clk);
         if (dut.running || dut.done || tx !== 1) $fatal(1, "Reset during run");

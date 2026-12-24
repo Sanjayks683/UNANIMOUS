@@ -130,8 +130,9 @@ def board_test():
     serial = run_simulation('board_tb', 'rtl/braking_monitor.sv', 'rtl/approach.sv', 'rtl/report_tx.sv',
                             'rtl/splash.sv', 'test/board_tb.sv')
     frames = [line for line in serial.splitlines() if line.startswith('@')]
-    assert len(frames) == 4
-    for fault, frame in enumerate(frames):
+    scenarios = [(fault, 47) for fault in range(4)] + [(2, 48), (3, 48)] * 2
+    assert len(frames) == len(scenarios)
+    for (fault, when), frame in zip(scenarios, frames):
         payload = bytes.fromhex(frame[1:])
         assert len(payload) == 17 and payload[:3] == bytes([1, 20, fault])
         checksum = 0
@@ -140,8 +141,8 @@ def board_test():
         assert checksum == 0, frame
         observed = [payload[4], payload[2], payload[3], *payload[5:12],
                     int.from_bytes(payload[12:14], 'big'), int.from_bytes(payload[14:16], 'big')]
-        assert observed == expected(20, fault, 47), frame
-    print('Board controls and four decoded serial records passed')
+        assert observed == expected(20, fault, when), frame
+    print('Board controls and eight decoded serial records passed')
 
 
 if __name__ == '__main__':

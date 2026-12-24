@@ -36,8 +36,11 @@ assert.equal(simulate(17, 0, 0).guardGap, 185);
 assert.equal(simulate(17, 1, 47).guardGap, 15);
 
 const frames = lines('board_tb').filter(line => line.startsWith('@'));
-assert.equal(frames.length, 4);
-frames.forEach((frame, fault) => {
+assert.equal(frames.length, 8);
+assert.deepEqual(frames.slice(4, 6), frames.slice(6));
+assert.deepEqual(decode(frames[4]), distance);
+assert.deepEqual(decode(frames[5]), simulate(20, 3, 48));
+frames.slice(0, 4).forEach((frame, fault) => {
   assert.deepEqual(decode(frame), simulate(20, fault, 47));
   assert.throws(() => decode(frame.slice(1)));
   assert.throws(() => decode(frame.replace('@01', '@02')), /Checksum/);
@@ -82,7 +85,7 @@ async function serialTests() {
   const mismatch = frame.replace('000000C8', '000100C9');
   assert.equal(await receive([`${mismatch}\n${frame}\n`]), mismatch);
   assert.throws(() => decode(mismatch), /differs/);
-  console.log(`${cases} replay comparisons, four UART round trips and serial recovery passed`);
+  console.log(`${cases} replay comparisons, eight UART round trips and serial recovery passed`);
 }
 serialTests().catch(error => {
   console.error(error);

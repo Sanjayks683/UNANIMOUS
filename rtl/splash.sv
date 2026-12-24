@@ -46,14 +46,32 @@ module splash #(
     wire start = previous[0] && !pressed[0];
     // Sample held faults on release of SW3, then accept only fresh presses.
     wire [3:1] requests = start ? pressed[3:1] : pressed[3:1] & ~previous[3:1];
-    wire [1:0] inject = requests[3] ? 3 : requests[2] ? 2 : requests[1] ? 1 : 0;
+    wire [1:0] manual_fault = requests[3] ? 3 : requests[2] ? 2 : requests[1] ? 1 : 0;
+    wire running, done;
+    wire [7:0] step;
+    localparam [1:0] SHARED = 2, RAW_LOSS = 3;
+    logic [1:0] preset;
+    // SW4 + SW5 arms the pair on release of SW3. Keep each result until restart.
+    wire first_run = pressed[3:1] == 3'b011;
+    wire second_run = done && preset == SHARED && pressed[3:1] == 0;
+    wire start_preset = start && (first_run || second_run);
+    always_ff @(posedge clk) begin
+        if (reset) preset <= 0;
+        else if (start) preset <= first_run ? SHARED : second_run ? RAW_LOSS : 0;
+    end
+    // Schedule only the fault. The motion model samples it on the selected tick.
+    wire [1:0] scheduled_fault = step == 48 ? preset : 0;
+    wire [1:0] start_fault = start_preset ? 0 : manual_fault;
+    wire [1:0] run_fault = preset != 0 ? scheduled_fault : manual_fault;
+    wire [1:0] inject = start ? start_fault : run_fault;
     logic [$clog2(SELECT_CYCLES)-1:0] select_count;
     logic [1:0] choice;
     logic [$clog2(TICK_CYCLES)-1:0] clock_count;
     wire tick = clock_count == TICK_CYCLES - 1;
-    wire [5:0] speed = choice == 0 ? 10 : choice == 1 ? 20 : 30;
+    wire [5:0] selected_speed = choice == 0 ? 10 : choice == 1 ? 20 : 30;
+    wire [5:0] speed = start_preset ? 20 : selected_speed;
     always_ff @(posedge clk) begin
-        if (reset) choice <= 1;
+        if (reset || start_preset) choice <= 1;
         else if (pressed[0] && select_count == SELECT_CYCLES - 1)
             choice <= choice == 2 ? 0 : choice + 1'b1;
         if (reset || !pressed[0] || select_count == SELECT_CYCLES - 1) select_count <= 0;
@@ -62,8 +80,7 @@ module splash #(
         else clock_count <= clock_count + 1'b1;
     end
 
-    wire running, done;
-    wire [7:0] step, fault_step, vote_step, brake_step, margin, brake_age, latency;
+    wire [7:0] fault_step, vote_step, brake_step, margin, brake_age, latency;
     wire [1:0] fault, reason;
     wire [5:0] initial_speed;
     wire [13:0] vote_gap, guard_gap;
