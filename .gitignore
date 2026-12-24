@@ -1,0 +1,12 @@
+/build/
+/work/
+*.vcd
+*.fst
+*.log
+*.vvp
+__pycache__/
+.venv/
+node_modules/
+.env
+.env.*
+!.env.example

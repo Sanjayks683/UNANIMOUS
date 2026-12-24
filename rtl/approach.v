@@ -1,0 +1,126 @@
+// One tick is 50 ms of model time. Speed is in 0.1 m/s and gaps are
+// in half millimetres, so braking at 2 m/s^2 costs exactly 5*v*v units.
+module approach (
+    input wire clk, reset, start, tick,
+    input wire [5:0] speed,
+    input wire [1:0] inject,
+    output reg running, done,
+    output reg [7:0] step, fault_step, vote_step, brake_step,
+    output reg [1:0] fault, reason,
+    output reg [5:0] initial_speed,
+    output reg [13:0] vote_gap, guard_gap,
+    output reg [7:0] margin, brake_age, latency,
+    output reg [2:0] brake_votes
+);
+    localparam [7:0] NEVER = 8'hff;
+    localparam [1:0] SINGLE = 1, SHARED = 2, RAW_LOSS = 3;
+    reg [5:0] vote_speed, guard_speed;
+    reg [13:0] frozen_gap;
+    reg [7:0] sample_id;
+    reg [1:0] pending;
+    reg deciding;
+    reg [7:0] cycles, valid_cycle;
+
+    // A request is sampled on the next model tick. Keep the first fault
+    // until restart so each log describes one reproducible experiment.
+    wire [1:0] request = pending != 0 ? pending : inject;
+    wire [1:0] mode = fault;
+    wire frozen = mode == SHARED || mode == RAW_LOSS;
+    wire [13:0] shared_gap = frozen ? frozen_gap : vote_gap;
+    wire [13:0] a_gap = mode == SINGLE ? frozen_gap : shared_gap;
+    wire [13:0] vote_limit = 5 * vote_speed * vote_speed + 10 * vote_speed;
+    // Controllers A, B and C keep 20, 10 and 0 mm of extra clearance.
+    wire [2:0] go = {a_gap > vote_limit + 40, shared_gap > vote_limit + 20,
+                     shared_gap > vote_limit};
+    wire majority = (go[0] && go[1]) || (go[1] && go[2]) || (go[2] && go[0]);
+    wire vote_brake = vote_step != NEVER || !majority;
+
+    // The voter sees delivered frames. The monitor sees the pre-freeze
+    // sensor and uses the local tick to age a repeated source sequence.
+    wire [7:0] age = frozen ? step - sample_id : 0;
+    wire [13:0] stopping = 5 * guard_speed * guard_speed;
+    wire [7:0] safe_delay;
+    genvar d;
+    generate for (d = 0; d < 8; d = d + 1) begin : delays
+        assign safe_delay[d] = guard_gap > stopping + (10 * d) * guard_speed;
+    end endgenerate
+    wire timeout = age >= 3;
+    wire envelope = mode != RAW_LOSS && !safe_delay[1];
+    wire guard_brake = brake_step != NEVER || timeout || envelope || !majority;
+    wire [13:0] vote_travel = 10 * vote_speed - (vote_brake && vote_speed != 0 ? 5 : 0);
+    wire [13:0] guard_travel = 10 * guard_speed - (guard_brake && guard_speed != 0 ? 5 : 0);
+    wire vote_finished = vote_speed == 0 || vote_gap == 0;
+    wire guard_finished = guard_speed == 0 || guard_gap == 0;
+
+    always @(posedge clk) begin
+        if (reset || start) begin
+            running <= !reset;
+            done <= 0;
+            initial_speed <= speed;
+            vote_speed <= speed;
+            guard_speed <= speed;
+            vote_gap <= 12000;
+            guard_gap <= 12000;
+            frozen_gap <= 12000;
+            step <= 0;
+            fault <= 0;
+            pending <= 0;
+            sample_id <= NEVER;
+            fault_step <= NEVER;
+            vote_step <= NEVER;
+            brake_step <= NEVER;
+            brake_votes <= 0;
+            margin <= 0;
+            brake_age <= 0;
+            reason <= 0;
+            latency <= 0;
+            deciding <= 0;
+            cycles <= 0;
+            valid_cycle <= 0;
+        end else if (running) begin
+            cycles <= cycles + 1'b1;
+            if (fault == 0 && pending == 0 && inject != 0)
+                pending <= inject;
+            if (tick && !deciding) begin
+                valid_cycle <= cycles;
+                deciding <= 1;
+                if (fault == 0 && request != 0 && !(vote_finished && guard_finished)) begin
+                    fault <= request;
+                    fault_step <= step;
+                end
+            end else if (deciding) begin
+                deciding <= 0;
+                if (vote_finished && guard_finished) begin
+                    running <= 0;
+                    done <= 1;
+                end else begin
+                    step <= step + 1'b1;
+                    if (!frozen) sample_id <= step;
+                    if (mode == 0) frozen_gap <= vote_gap;
+                    if (!vote_finished) begin
+                        vote_gap <= vote_gap > vote_travel ? vote_gap - vote_travel : 0;
+                        if (vote_brake) begin
+                            vote_speed <= vote_speed - 1'b1;
+                            if (vote_step == NEVER) vote_step <= step;
+                        end
+                    end
+                    if (!guard_finished) begin
+                        guard_gap <= guard_gap > guard_travel ? guard_gap - guard_travel : 0;
+                        if (brake_step == NEVER) margin <= safe_delay;
+                        if (guard_brake) begin
+                            guard_speed <= guard_speed - 1'b1;
+                            if (brake_step == NEVER) begin
+                                brake_step <= step;
+                                brake_age <= age;
+                                brake_votes <= go;
+                                latency <= cycles - valid_cycle;
+                                if (timeout) reason <= mode == RAW_LOSS ? 3 : 2;
+                                else reason <= 1;
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
+endmodule
