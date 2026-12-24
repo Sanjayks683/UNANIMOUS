@@ -4,22 +4,29 @@ module approach (
     input wire clk, reset, start, tick,
     input wire [5:0] speed,
     input wire [1:0] inject,
-    output reg running, done,
-    output reg [7:0] step, fault_step, vote_step, brake_step,
-    output reg [1:0] fault, reason,
-    output reg [5:0] initial_speed,
-    output reg [13:0] vote_gap, guard_gap,
-    output reg [7:0] margin, brake_age, latency,
-    output reg [2:0] brake_votes
+    output logic running, done,
+    output logic [7:0] step, fault_step, vote_step, brake_step,
+    output logic [1:0] fault, reason,
+    output logic [5:0] initial_speed,
+    output logic [13:0] vote_gap, guard_gap,
+    output logic [7:0] margin, brake_age, latency,
+    output logic [2:0] brake_votes
 );
     localparam [7:0] NEVER = 8'hff;
     localparam [1:0] SINGLE = 1, SHARED = 2, RAW_LOSS = 3;
-    reg [5:0] vote_speed, guard_speed;
-    reg [13:0] frozen_gap;
-    reg [7:0] sample_id;
-    reg [1:0] pending;
-    reg deciding;
-    reg [7:0] cycles, valid_cycle;
+    logic [5:0] vote_speed, guard_speed;
+    logic [13:0] frozen_gap;
+    logic [7:0] sample_id;
+    logic [1:0] pending;
+    logic deciding;
+    logic [7:0] cycles, valid_cycle;
+
+    // Each robot travels at the initial speed until its first brake, then
+    // braking is latched. Compute the stopping term once per run. The
+    // supported range 10..30 bounds v^2 at 900 and 5*v^2 at 4500.
+    wire [9:0] speed_squared = speed * speed;
+    logic [12:0] stopping;
+    wire [8:0] stride = {initial_speed, 3'b0} + {initial_speed, 1'b0};
 
     // A request is sampled on the next model tick. Keep the first fault
     // until restart so each log describes one reproducible experiment.
@@ -28,7 +35,7 @@ module approach (
     wire frozen = mode == SHARED || mode == RAW_LOSS;
     wire [13:0] shared_gap = frozen ? frozen_gap : vote_gap;
     wire [13:0] a_gap = mode == SINGLE ? frozen_gap : shared_gap;
-    wire [13:0] vote_limit = 5 * vote_speed * vote_speed + 10 * vote_speed;
+    wire [13:0] vote_limit = stopping + stride;
     // Controllers A, B and C keep 20, 10 and 0 mm of extra clearance.
     wire [2:0] go = {a_gap > vote_limit + 40, shared_gap > vote_limit + 20,
                      shared_gap > vote_limit};
@@ -38,25 +45,28 @@ module approach (
     // The voter sees delivered frames. The monitor sees the pre-freeze
     // sensor and uses the local tick to age a repeated source sequence.
     wire [7:0] age = frozen ? step - sample_id : 0;
-    wire [13:0] stopping = 5 * guard_speed * guard_speed;
     wire [7:0] safe_delay;
-    genvar d;
-    generate for (d = 0; d < 8; d = d + 1) begin : delays
-        assign safe_delay[d] = guard_gap > stopping + (10 * d) * guard_speed;
-    end endgenerate
+    for (genvar d = 0; d < 8; d++) begin : delays
+        wire [11:0] extra = (d[0] ? {3'b0, stride} : 12'd0) +
+                            (d[1] ? {2'b0, stride, 1'b0} : 12'd0) +
+                            (d[2] ? {1'b0, stride, 2'b0} : 12'd0);
+        assign safe_delay[d] = guard_gap > stopping + extra;
+    end
     wire timeout = age >= 3;
     wire envelope = mode != RAW_LOSS && !safe_delay[1];
     wire guard_brake = brake_step != NEVER || timeout || envelope || !majority;
-    wire [13:0] vote_travel = 10 * vote_speed - (vote_brake && vote_speed != 0 ? 5 : 0);
-    wire [13:0] guard_travel = 10 * guard_speed - (guard_brake && guard_speed != 0 ? 5 : 0);
+    // Shift and add to keep constant multipliers out of the DSP fabric.
+    wire [8:0] vote_travel = {vote_speed, 3'b0} + {vote_speed, 1'b0} - (vote_brake ? 9'd5 : 9'd0);
+    wire [8:0] guard_travel = {guard_speed, 3'b0} + {guard_speed, 1'b0} - (guard_brake ? 9'd5 : 9'd0);
     wire vote_finished = vote_speed == 0 || vote_gap == 0;
     wire guard_finished = guard_speed == 0 || guard_gap == 0;
 
-    always @(posedge clk) begin
+    always_ff @(posedge clk) begin
         if (reset || start) begin
             running <= !reset;
             done <= 0;
             initial_speed <= speed;
+            stopping <= {speed_squared, 2'b0} + speed_squared;
             vote_speed <= speed;
             guard_speed <= speed;
             vote_gap <= 12000;

@@ -10,16 +10,16 @@ module splash #(
     output wire tx
 );
     // SW2 asserts immediately. Release passes through two clock edges.
-    reg [1:0] release_sync;
-    always @(posedge clk or negedge reset_n) begin
+    logic [1:0] release_sync;
+    always_ff @(posedge clk or negedge reset_n) begin
         if (!reset_n) release_sync <= 0;
         else release_sync <= {release_sync[0], 1'b1};
     end
     wire reset = !release_sync[1];
-    reg [3:0] meta, synced, pressed, previous;
-    reg [18:0] stable [0:3];
+    logic [3:0] meta, synced, pressed, previous;
+    logic [$clog2(FILTER_CYCLES)-1:0] stable [0:3];
     integer b;
-    always @(posedge clk) begin
+    always_ff @(posedge clk) begin
         if (reset) begin
             meta <= 0;
             synced <= 0;
@@ -42,12 +42,12 @@ module splash #(
     wire [3:0] rising = pressed & ~previous;
     wire start = previous[0] && !pressed[0];
     wire [1:0] inject = rising[3] ? 3 : rising[2] ? 2 : rising[1] ? 1 : 0;
-    reg [24:0] select_count;
-    reg [1:0] choice;
-    reg [22:0] clock_count;
+    logic [$clog2(SELECT_CYCLES)-1:0] select_count;
+    logic [1:0] choice;
+    logic [$clog2(TICK_CYCLES)-1:0] clock_count;
     wire tick = clock_count == TICK_CYCLES - 1;
     wire [5:0] speed = choice == 0 ? 10 : choice == 1 ? 20 : 30;
-    always @(posedge clk) begin
+    always_ff @(posedge clk) begin
         if (reset) choice <= 1;
         else if (pressed[0] && select_count == SELECT_CYCLES - 1)
             choice <= choice == 2 ? 0 : choice + 1'b1;

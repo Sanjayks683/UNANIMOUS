@@ -58,7 +58,7 @@ def expected(speed, fault, when):
 
 
 def sweep():
-    rows = run_simulation('sweep', 'rtl/approach.v', 'test/sweep.sv')
+    rows = run_simulation('sweep', 'rtl/approach.sv', 'test/sweep.sv')
     seen = set()
     outcomes = Counter()
     for line in rows.splitlines():
@@ -83,8 +83,8 @@ def sweep():
 
 
 def board_test():
-    serial = run_simulation('board_tb', 'rtl/approach.v', 'rtl/report_tx.v',
-                            'rtl/splash.v', 'test/board_tb.sv')
+    serial = run_simulation('board_tb', 'rtl/approach.sv', 'rtl/report_tx.sv',
+                            'rtl/splash.sv', 'test/board_tb.sv')
     frames = [line for line in serial.splitlines() if line.startswith('@')]
     assert len(frames) == 4
     for fault, frame in enumerate(frames):

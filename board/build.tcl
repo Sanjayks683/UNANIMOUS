@@ -4,7 +4,7 @@ set out [file join $root build libero]
 if {[file exists $out]} {error "Move the existing build/libero directory before rebuilding"}
 new_project -location $out -name unanimous -hdl VERILOG -family PolarFire \
     -die MPF300T -package FCG484 -speed {-1} -part_range EXT
-foreach source {approach.v report_tx.v splash.v} {
+foreach source {approach.sv report_tx.sv splash.sv} {
     import_files -hdl_source [file join $root rtl $source]
 }
 build_design_hierarchy
