@@ -2,12 +2,13 @@
 
 UNANIMOUS is a PolarFire experiment for robotics students. It runs two simulated warehouse robots toward the same obstacle to show how three controllers can agree on an old distance reading.
 
-```text
-Shared freeze at tick 47, speed 2.0 m/s     remaining gap at rest
-Voter         =====================================X   0 cm
-Supervised    ===================================> |  10 cm
-                                       obstacle at 6 m
-```
+![A shared freeze at 2 m/s sends the voting robot into the barrier. The supervised robot stops 10 cm clear.](web/replay.png)
+
+## Replay a run
+
+Open [web/index.html](web/index.html) locally and press **Replay incident**. Drag the timeline to see when the distance reading freezes. Compare the healthy feed, a single controller freeze, a shared freeze and raw sensor loss. The default run freezes the shared feed at tick 47, or 2.35 seconds.
+
+To replay a completed board run, open “Read a PolarFire run” in desktop Chrome or Edge and select FlashPro5 channel C. You can also paste a complete line from a serial terminal. The browser checks its format, XOR checksum and all recorded fields against the motion model. The record stores the braking decision and outcomes. The browser reconstructs intermediate positions.
 
 ## Run the simulation
 
@@ -15,9 +16,12 @@ Use Python 3.10 or newer and Icarus Verilog 12 with `iverilog` and `vvp` on PATH
 
 ```sh
 python test/check.py
+node test/replay.js
 ```
 
-The test compiles the RTL and compares its recorded decisions and final distances with an independent trajectory calculation. It checks 21 speeds from 1 to 3 m/s. Each speed has a control run and 131 injection times for each of three faults. Late injections include runs that have already finished. The plot uses the shared freeze case at speed 20 and tick 47 from this sweep.
+The second command needs Node.js 18 or newer. It uses the compiled simulations from the first command to check the browser model, serial decoding and interrupted reads.
+
+The Python test compiles the RTL and compares its recorded decisions and final distances with an independent trajectory calculation. It checks 21 speeds from 1 to 3 m/s. Each speed has a control run and 131 injection times for each of three faults. Late injections include runs that have already finished. The screenshot uses the shared freeze case at speed 20 and tick 47 from this sweep.
 
 ## Run on the Splash Kit
 

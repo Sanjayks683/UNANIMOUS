@@ -1,0 +1,78 @@
+:root {
+  --canvas: #edf0ef;
+  --surface: #fafbf9;
+  --ink: #111f33;
+  --ink-quiet: #35404a;
+  --line: #b8b4b3;
+  --line-input: #5c5e5a;
+  --action: #0c334d;
+  --good: #14573f;
+  --bad: #982a16;
+  --paint: #f5cf43;
+  font: 100%/1.5 'Bahnschrift', 'Arial', sans-serif;
+  color: var(--ink);
+  background: var(--canvas);
+  font-variant-numeric: tabular-nums;
+}
+* { box-sizing: border-box; }
+body, h1 { margin: 0; }
+header { background: var(--ink); color: var(--surface); border-bottom: 4px solid var(--paint); }
+.bar, main { width: min(1040px, 92%); margin: auto; }
+.bar, .heading, .label, .playback, .inputs { display: flex; align-items: center; gap: 16px; justify-content: space-between; flex-wrap: wrap; }
+.bar { min-height: 64px; gap: 8px; }
+.bar strong { letter-spacing: .12em; font-weight: 900; }
+a { color: inherit; padding: 12px 0; text-underline-offset: 4px; }
+main { padding: 24px 0 64px; }
+h1 { font-size: clamp(1.8rem, 4vw, 3rem); letter-spacing: -.04em; line-height: 1.1; }
+p { margin: 12px 0 16px; max-width: 68ch; color: var(--ink-quiet); }
+#source { font-weight: bold; }
+section { background: var(--surface); border-bottom: 2px solid var(--ink); }
+.floor { padding: 0 24px; background: #dcdbdb; border-block: 8px solid #35404a; }
+.lane { padding: 12px 0; }
+.lane + .lane { border-top: 2px dashed var(--line-input); }
+.label { font-weight: bold; gap: 4px; }
+.track { height: 64px; margin-top: 8px; position: relative; margin-right: 16px; background: repeating-linear-gradient(90deg, #b8b4b3 0 1px,transparent 1px calc(100% / 6)), linear-gradient(transparent 48%,#fafbf9 48% 52%,transparent 52%); }
+.track::after { content: ''; position: absolute; inset: 0 -16px 0 100%; background: repeating-linear-gradient(135deg,var(--ink) 0 8px,var(--paint) 8px 16px); }
+.robot { position: absolute; top: 8px; left: var(--position, 0%); width: clamp(48px, 9%, 88px); height: 48px; transform: translateX(var(--offset, 0%)); background: var(--paint); border: 3px solid var(--ink); border-radius: 8px; box-shadow: inset -8px 0 var(--ink); }
+.robot::before { content: ''; position: absolute; inset: 4px 30% 4px 10%; background: linear-gradient(90deg,#ae8148 43%,#e0d095 43% 57%,#ae8148 57%); border: 2px solid #5a4430; }
+.robot::after { content: ''; position: absolute; inset: -7px 20% -7px 20%; border-block: 5px solid var(--ink); }
+.robot.hit { background: var(--bad); }
+.playback { padding: 16px 24px 0; }
+#explanation { padding: 0 24px; min-height: 3em; }
+input, button, select, summary { font: inherit; min-height: 44px; cursor: pointer; }
+input, select { width: 100%; min-width: 0; accent-color: var(--action); margin: 0; }
+select, input:not([type=range]), button { border: 2px solid var(--line-input); color: var(--ink); background: var(--surface); padding: 8px; border-radius: 4px; }
+button { padding-inline: 16px; font-weight: bold; }
+button:hover { text-decoration: underline; }
+button:disabled { cursor: wait; }
+#play { background: var(--action); color: var(--surface); border-color: var(--action); min-width: 168px; }
+#timeline { flex: 1 1 180px; }
+#time { min-width: 7em; text-align: right; }
+.inputs { padding-block: 16px; align-items: start; }
+label { display: block; font-weight: bold; }
+.inputs > * { flex: 1 1 200px; min-width: 0; }
+label select { font-weight: normal; }
+details { border-top: 1px solid var(--line-input); padding: 8px 0; }
+summary { font-weight: bold; padding: 12px 0; }
+details label { margin-block: 16px; }
+#frame { font: 1rem monospace; cursor: text; }
+#delays { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
+#delays span { padding: 8px 0; text-align: center; background: var(--surface); border-top: 4px solid currentColor; }
+.safe { color: var(--good); }
+.danger { color: var(--bad); }
+:focus-visible { outline: 3px solid #23638f; outline-offset: 3px; }
+header a:focus-visible { outline-color: var(--paint); }
+@media (max-width: 720px) {
+  #delays { grid-template-columns: repeat(4, 1fr); }
+  .heading, .playback { gap: 8px; }
+  .playback { padding: 12px 12px 0; }
+  #timeline { order: 3; flex-basis: 100%; }
+  #play { min-width: 0; padding-inline: 8px; }
+  #time { min-width: 0; }
+  #explanation { padding-inline: 12px; }
+  .floor { padding-inline: 12px; }
+}
+@media (max-width: 360px) {
+  #delays { grid-template-columns: repeat(2, 1fr); }
+  .bar { padding-top: 8px; }
+}

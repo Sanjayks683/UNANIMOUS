@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>UNANIMOUS · Robot braking replay</title>
+  <meta name="description" content="Replay two simulated warehouse robots as a shared sensor freezes. Compare a majority vote with a PolarFire braking monitor.">
+  <meta property="og:image" content="./replay.png">
+  <link rel="icon" href="./icon.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./model.js"></script>
+  <script defer src="./serial.js"></script>
+  <script defer src="./replay.js"></script>
+</head>
+<body>
+  <header><div class="bar"><strong>UNANIMOUS</strong><a href="https://github.com/Sanjayks683/UNANIMOUS">View repository</a></div></header>
+  <main>
+    <div class="heading"><h1>When three controllers vote GO</h1><span id="source">Simulation</span></div>
+    <p>Two simulated warehouse robots approach the same barrier. One trusts the vote. The other checks the distance and the age of its sensor reading.</p>
+    <section aria-label="Robot braking replay">
+      <div class="floor">
+        <div class="lane"><div class="label">Majority vote <output id="voter"></output></div><div class="track"><div class="robot" id="first"></div></div></div>
+        <div class="lane"><div class="label">Safety monitor <output id="guard"></output></div><div class="track"><div class="robot" id="second"></div></div></div>
+      </div>
+      <div class="playback">
+        <button id="play">Replay incident</button>
+        <input id="timeline" type="range" aria-label="Replay time" min="0" value="0">
+        <output id="time" for="timeline"></output>
+      </div>
+      <p id="explanation" aria-live="polite"></p>
+    </section>
+    <div class="inputs">
+      <label>Sensor failure<select id="fault"><option value="0">Healthy feed</option><option value="1">Controller A freezes</option><option value="2" selected>Shared feed freezes</option><option value="3">Raw sensor lost</option></select></label>
+      <label>Speed<select id="speed"><option value="10">1 m/s</option><option value="20" selected>2 m/s</option><option value="30">3 m/s</option></select></label>
+      <div id="faultTime"><label for="injection">Freeze at <span id="seconds"></span></label><input type="range" id="injection" min="0" max="68" value="47"></div>
+    </div>
+    <details open>
+      <summary>Braking decision</summary>
+      <p id="decision"></p>
+      <div id="delays" aria-label="Delay before braking and predicted clearance"></div>
+      <p id="marginNote"></p>
+    </details>
+    <details>
+      <summary>Read a PolarFire run</summary>
+      <p>Finish a run and connect USB. Choose FlashPro5 channel C in desktop Chrome or Edge, or paste one complete serial record from a terminal at 115200 baud.</p>
+      <button id="connect" hidden>Read USB record</button>
+      <label>Serial record<input id="frame" spellcheck="false" autocomplete="off" autocapitalize="characters"></label>
+      <button id="load">Load record</button>
+      <p id="status" role="status"></p>
+    </details>
+  </main>
+</body>
+</html>
