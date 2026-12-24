@@ -37,6 +37,46 @@ module board_tb;
         end
     endtask
 
+    task automatic check_fault_priority;
+        begin
+            button(0, 8);
+            buttons_n[3:1] = 3'b000;
+            repeat (16) @(negedge clk);
+            buttons_n[3:1] = 3'b111;
+            if (dut.fault !== 3 || dut.fault_step !== 0)
+                $fatal(1, "Simultaneous fault priority");
+            repeat (10) @(negedge clk);
+            button(2, 8);
+            if (dut.fault !== 3 || dut.fault_step !== 0)
+                $fatal(1, "Second fault replaced the first");
+            button(0, 8);
+            if (!dut.running || dut.done || dut.step !== 0 || dut.fault !== 0 ||
+                dut.brake_step !== 255 || dut.margin !== 0 || dut.latency !== 0)
+                $fatal(1, "Restart retained previous state");
+        end
+    endtask
+
+    task automatic check_contact_boundary;
+        begin
+            // The raw timeout at tick 50 leaves exactly one stopping distance.
+            wait (dut.step == 48);
+            button(3, 8);
+            wait (dut.done);
+            @(negedge clk); // Allow the result mux to settle after done rises.
+            if (dut.brake_step !== 50 || dut.brake_age !== 3 || dut.margin !== 0 ||
+                dut.guard_gap !== 0 || leds !== 8'b11111011)
+                $fatal(1, "Zero clearance must count as contact");
+            @(negedge tx);
+            repeat (3 * BIT_CYCLES) @(negedge clk);
+            reset_n = 0;
+            repeat (4) @(negedge clk);
+            if (tx !== 1 || dut.done || dut.running || leds !== 2)
+                $fatal(1, "Reset failed to interrupt UART");
+            reset_n = 1;
+            repeat (6) @(negedge clk);
+        end
+    endtask
+
     integer scenario;
     initial begin
         repeat (5) @(negedge clk);
@@ -45,6 +85,8 @@ module board_tb;
         if (leds !== 2 || tx !== 1) $fatal(1, "Idle state");
         button(0, 2);
         if (dut.running) $fatal(1, "Accepted bounce");
+        check_fault_priority();
+        check_contact_boundary();
         for (scenario = 0; scenario <= 3; scenario = scenario + 1) begin
             button(0, 8);
             if (!dut.running || dut.done) $fatal(1, "Start failed");
@@ -57,6 +99,8 @@ module board_tb;
         end
         button(0, 40);
         if (dut.initial_speed !== 30) $fatal(1, "Speed selector");
+        button(0, 40);
+        if (dut.initial_speed !== 10) $fatal(1, "Speed wrap");
         reset_n = 0;
         repeat (4) @(negedge clk);
         if (dut.running || dut.done || tx !== 1) $fatal(1, "Reset during run");
