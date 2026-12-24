@@ -3,7 +3,6 @@ const timeline = byId('timeline');
 const injection = byId('injection');
 const play = byId('play');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-const causes = ['No brake before contact', 'Distance or majority vote', 'Repeated shared sample', 'Raw sensor timeout'];
 let run;
 let animation;
 
@@ -29,16 +28,7 @@ function draw(tick) {
     if (tick >= run[lane] + run.speed) label = 'Stopped';
     byId(lane).textContent = gap ? `${label} · ${gap / 20} cm clear` : 'Impact';
   }
-  let message = 'The robots are receiving new samples.';
-  if (tick >= run.injected) {
-    message = ['', 'Only A has an old reading.', 'All three controllers receive the same frozen reading.',
-      'The raw sensor stopped. The monitor is waiting for its timeout.'][run.fault];
-  }
-  if (tick >= run.guard) {
-    const count = run.votes.toString(2).split('1').length - 1;
-    message = `${count} of 3 voted GO when the monitor braked at ${(run.guard * 0.05).toFixed(2)} s. ${causes[run.reason]}.`;
-    if (!run.guardGap && tick === run.ticks) message += ' The brake came too late.';
-  } else if (tick === run.ticks) message = 'The robot hit the barrier before the timeout.';
+  const message = explain(run, tick);
   if (byId('explanation').textContent !== message) byId('explanation').textContent = message;
 }
 
@@ -56,8 +46,8 @@ function show(log, source) {
   draw(run.ticks);
   stop();
   const voted = ['A', 'B', 'C'].map((name, i) => `${name} ${run.votes & (4 >> i) ? 'GO' : 'STOP'}`);
-  byId('decision').textContent = run.guard === NEVER ? causes[0] :
-    `${voted.join(' · ')}. Sample age ${run.age * 50} ms. Decision ${run.cycles} clock cycle (${run.cycles * 20} ns at 50 MHz).`;
+  byId('decision').textContent = run.guard === NEVER ? 'No brake before contact.' :
+    `${voted.join(' · ')}. Shared sample age ${run.age * 50} ms. Decision stage ${run.cycles} clock cycle (${run.cycles * 20} ns at 50 MHz).`;
   byId('delays').replaceChildren();
   byId('marginNote').textContent = '';
   if (run.guard === NEVER) return;
@@ -70,7 +60,7 @@ function show(log, source) {
       safe ? `${(clearance - 10 * run.speed * i) / 20} cm` : 'Impact');
     byId('delays').append(cell);
   }
-  byId('marginNote').textContent = 'Predicted clearance if the supervised robot delays braking. Contact counts as impact.';
+  byId('marginNote').textContent = 'Clearance from the simulated position if braking starts later. Contact counts as impact.';
 }
 
 function preview() {

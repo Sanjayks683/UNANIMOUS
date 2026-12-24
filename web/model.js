@@ -71,4 +71,22 @@ function decode(frame) {
   return log;
 }
 
-if (typeof module !== 'undefined') module.exports = {simulate, decode, gapAt};
+function explain(run, tick) {
+  const faultNames = ['', 'Controller A froze', 'The shared feed froze', 'The raw sensor stopped'];
+  const seconds = step => `${(step * 0.05).toFixed(2)} s`;
+  const event = tick >= run.injected ? `${faultNames[run.fault]} at ${seconds(run.injected)}.` : '';
+  if (tick < run.guard) return event || 'The robots are receiving new samples.';
+
+  const count = [1, 2, 4].filter(bit => run.votes & bit).length;
+  const triggers = [];
+  if (run.age >= 3) triggers.push(run.reason === 3 ? 'raw sensor timeout' : 'shared sample timeout');
+  const rawLost = run.fault === 3 && run.injected <= run.guard;
+  if (!rawLost && !(run.mask & 2)) triggers.push('distance limit');
+  if (count < 2) triggers.push('majority STOP');
+  const decision = `${count} of 3 voted GO. The monitor braked at ${seconds(run.guard)} (${triggers.join(' and ')}).`;
+  if (event && run.injected > run.guard) return `${decision} ${event} Braking was already latched.`;
+  const outcome = !run.guardGap && tick === run.ticks ? ' The brake came too late.' : '';
+  return `${event} ${decision}${outcome}`.trim();
+}
+
+if (typeof module !== 'undefined') module.exports = {simulate, decode, gapAt, explain};

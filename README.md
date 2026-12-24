@@ -8,6 +8,8 @@ UNANIMOUS is a PolarFire experiment for robotics students. It runs two simulated
 
 Open [web/index.html](web/index.html) locally and press **Replay incident**. Drag the timeline to see when the distance reading freezes. Compare the healthy feed, a single controller freeze, a shared freeze and raw sensor loss. The default run freezes the shared feed at tick 47, or 2.35 seconds.
 
+At 2 m/s, compare shared freezes at 2.30, 2.35 and 2.40 seconds. The first trips the timeout, the second trips both checks, and the third trips only the distance limit. Switch to raw sensor loss at 2.40 seconds to see the watchdog run out of stopping room. The browser also offers 1.7 m/s to show how freezing just A can change the majority vote.
+
 To replay a completed board run, open “Read a PolarFire run” in desktop Chrome or Edge and select FlashPro5 channel C. You can also paste a complete line from a serial terminal. The browser checks its format, XOR checksum and all recorded fields against the motion model. The record stores the braking decision and outcomes. The browser reconstructs intermediate positions.
 
 ## Run the simulation

@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const {execFileSync} = require('node:child_process');
-const {simulate, decode} = require('../web/model.js');
+const {simulate, decode, explain} = require('../web/model.js');
 
 function lines(top) {
   return execFileSync('vvp', [`build/${top}.vvp`], {encoding: 'utf8', maxBuffer: 2000000}).split(/\r?\n/);
@@ -16,6 +16,20 @@ for (const line of lines('sweep')) {
   cases++;
 }
 assert.equal(cases, 8274);
+const timeout = simulate(20, 2, 46);
+const simultaneous = simulate(20, 2, 47);
+const distance = simulate(20, 2, 48);
+const late = simulate(20, 3, 50);
+assert.match(explain(timeout, 48), /\(shared sample timeout\)/);
+assert.match(explain(simultaneous, 49), /shared sample timeout and distance limit/);
+assert.match(explain(distance, 49), /\(distance limit\)/);
+assert.doesNotMatch(explain(late, 49), /raw sensor/);
+assert.match(explain(late, 50), /raw sensor stopped.*already latched/);
+assert.match(explain(simulate(20, 1, 49), 49), /Controller A froze.*majority STOP/);
+assert.equal(simulate(20, 3, 48).guardGap, 0);
+assert.equal(simulate(17, 0, 0).guardGap, 185);
+assert.equal(simulate(17, 1, 47).guardGap, 15);
+
 const frames = lines('board_tb').filter(line => line.startsWith('@'));
 assert.equal(frames.length, 4);
 frames.forEach((frame, fault) => {
