@@ -4,6 +4,9 @@ from pathlib import Path
 import subprocess
 
 
+if not __debug__:
+    raise SystemExit('Run without -O or PYTHONOPTIMIZE so trajectory checks are enabled.')
+
 ROOT = Path(__file__).resolve().parents[1]
 NEVER = 255
 

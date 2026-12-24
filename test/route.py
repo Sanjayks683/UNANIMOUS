@@ -4,6 +4,9 @@ import re
 import xml.etree.ElementTree as ET
 
 
+if not __debug__:
+    raise SystemExit('Run without -O or PYTHONOPTIMIZE so route checks are enabled.')
+
 ROOT = Path(__file__).resolve().parents[1] / 'build/libero/designer/splash'
 
 
