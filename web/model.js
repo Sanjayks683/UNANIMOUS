@@ -54,7 +54,11 @@ function simulate(speed, fault, injected) {
 function decode(frame) {
   if (!/^@[0-9A-F]{34}$/.test(frame)) throw new Error('Expected one complete @ record.');
   const bytes = frame.slice(1).match(/../g).map(pair => parseInt(pair, 16));
-  if (bytes.reduce((a, b) => a ^ b) !== 0) throw new Error('Checksum mismatch. Read the run again.');
+  if (bytes.reduce((a, b) => a ^ b) !== 0) {
+    const error = new Error('Checksum mismatch. Read the run again.');
+    error.name = 'ChecksumError';
+    throw error;
+  }
   const [version, speed, fault, injected, ticks, voter, guard, reason, votes, age, mask, cycles] = bytes;
   if (version !== 1 || ![10, 20, 30].includes(speed) || fault > 3 || (fault && injected >= ticks)) {
     throw new Error('Unsupported board record. Check the design version.');

@@ -39,7 +39,7 @@ async function receive(chunks, end = true) {
     close: async () => { closed = true; },
   };
   try {
-    return await readSerial(port, 100);
+    return await readSerial(port, decode, 100);
   } finally {
     assert.ok(closed && !port.readable.locked);
   }
@@ -55,8 +55,14 @@ async function serialTests() {
   await assert.rejects(receive([frame.slice(0, 20)]), /No complete/);
   await assert.rejects(receive([], false), /No complete/);
   assert.equal(await receive([frame + '\n']), frame);
-  // Change two payload bytes while preserving XOR to exercise model validation.
-  assert.throws(() => decode(frame.replace('000000C8', '000100C9')), /differs/);
+  const corrupt = frame.replace('@01', '@02');
+  assert.equal(await receive([`${corrupt}\n${frame}\n`]), frame);
+  assert.equal(await receive([`${corrupt}\n`, `${frame}\n`]), frame);
+  await assert.rejects(receive([`${corrupt}\n`]), /Checksum/);
+  // A valid XOR with different clearances must surface the record for inspection.
+  const mismatch = frame.replace('000000C8', '000100C9');
+  assert.equal(await receive([`${mismatch}\n${frame}\n`]), mismatch);
+  assert.throws(() => decode(mismatch), /differs/);
   console.log(`${cases} replay comparisons, four UART round trips and serial recovery passed`);
 }
 serialTests().catch(error => {

@@ -126,7 +126,7 @@ connect.onclick = async () => {
   try {
     const port = await navigator.serial.requestPort({filters: [{usbVendorId: 0x1514, usbProductId: 0x2008}]});
     statusLine.textContent = 'Reading the last completed run…';
-    byId('frame').value = await readSerial(port);
+    byId('frame').value = await readSerial(port, decode);
     loadRecord('USB record');
   } catch (error) {
     statusLine.textContent = error.name === 'NotFoundError' ? 'Selection cancelled.' : `Read failed. ${error.message}`;
