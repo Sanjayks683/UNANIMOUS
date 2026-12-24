@@ -25,7 +25,11 @@ a { color: inherit; padding: 12px 0; text-underline-offset: 4px; }
 main { padding: 24px 0 64px; }
 h1 { font-size: clamp(1.8rem, 4vw, 3rem); letter-spacing: -.04em; line-height: 1.1; }
 p { margin: 12px 0 16px; max-width: 68ch; color: var(--ink-quiet); }
-#source { font-weight: bold; }
+.origin, .steps { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.origin { justify-content: space-between; background: var(--ink); color: white; padding: 8px 24px; font-weight: bold; }
+#source { color: var(--paint); }
+#compare { background: var(--paint); border-color: var(--ink); }
+[hidden] { display: none !important; }
 section { background: var(--surface); border-bottom: 2px solid var(--ink); }
 .floor { padding: 0 24px; background: #dcdbdb; border-block: 8px solid #35404a; }
 .lane { padding: 12px 0; }
@@ -60,9 +64,23 @@ details label { margin-block: 16px; }
 #delays span { padding: 8px 0; text-align: center; background: var(--surface); border-top: 4px solid currentColor; }
 .safe { color: var(--good); }
 .danger { color: var(--bad); }
+#comparison { padding: 0 24px 8px; }
+.outcomes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.outcomes > div { padding: 12px 16px; border-left: 4px solid; background: var(--canvas); }
+.outcomes strong { display: block; font-size: 1.25rem; line-height: 1.3; }
+.steps { margin: 16px 0; }
+.steps button { flex: 1 1 150px; }
+.steps button[aria-current=true] { background: var(--ink); color: white; }
+#records { font: 1rem/1.6 monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+#progress:empty { display: none; }
+#progress { font-weight: bold; color: var(--good); }
 :focus-visible { outline: 3px solid #23638f; outline-offset: 3px; }
 header a:focus-visible { outline-color: var(--paint); }
 @media (max-width: 720px) {
+  #comparison, .origin { padding-inline: 12px; }
+  .outcomes { grid-template-columns: 1fr; gap: 6px; }
+  .outcomes > div { padding: 8px; }
+  .steps button { flex-basis: 120px; padding-inline: 4px; }
   #delays { grid-template-columns: repeat(4, 1fr); }
   .heading, .playback { gap: 8px; }
   .playback { padding: 12px 12px 0; }

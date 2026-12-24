@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const {execFileSync} = require('node:child_process');
-const {simulate, decode, explain} = require('../web/model.js');
+const {simulate, decode, explain, simulatedPair, decodePair} = require('../web/model.js');
 
 function lines(top) {
   return execFileSync('vvp', [`build/${top}.vvp`], {encoding: 'utf8', maxBuffer: 2000000}).split(/\r?\n/);
@@ -38,8 +38,15 @@ assert.equal(simulate(17, 1, 47).guardGap, 15);
 const frames = lines('board_tb').filter(line => line.startsWith('@'));
 assert.equal(frames.length, 8);
 assert.deepEqual(frames.slice(4, 6), frames.slice(6));
-assert.deepEqual(decode(frames[4]), distance);
-assert.deepEqual(decode(frames[5]), simulate(20, 3, 48));
+assert.deepEqual(simulatedPair, frames.slice(4, 6));
+const pair = decodePair(...simulatedPair);
+assert.deepEqual(pair.available, distance);
+assert.deepEqual(pair.lost, simulate(20, 3, 48));
+assert.equal(pair.ticks, 70);
+assert.throws(() => decodePair(frames[4], frames[4]), /Expected shared/);
+assert.throws(() => decodePair(frames[5], frames[4]), /Expected shared/);
+assert.throws(() => decodePair(frames[2], frames[5]), /Expected shared/);
+assert.throws(() => decodePair(frames[4], frames[5].replace('@01', '@02')), /Checksum/);
 frames.slice(0, 4).forEach((frame, fault) => {
   assert.deepEqual(decode(frame), simulate(20, fault, 47));
   assert.throws(() => decode(frame.slice(1)));

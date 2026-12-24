@@ -6,6 +6,10 @@ UNANIMOUS is a SystemVerilog experiment for robotics students that runs two simu
 
 ## Replay a run
 
+Choose **Compare the last 10 cm** in [the replay](web/index.html) to compare the two monitored runs on a single timeline. Jump between **Distance brake** and **Timeout brake** to see the one-tick difference. The offline comparison decodes two serial lines from the RTL testbench. The regression checks them byte for byte against fresh output.
+
+For a live comparison, follow [the two-run preset](#the-last-10-cm) below. Read each result through **Read a PolarFire run** before starting the next run. Use USB for both or paste each line in order. Two matching records open the comparison automatically. The source label distinguishes RTL simulation, USB and imported records.
+
 Open [web/index.html](web/index.html) locally and press **Replay incident**. Drag the timeline to see when the distance reading freezes. Compare the healthy feed, a single controller freeze, a shared freeze and raw sensor loss. The default run freezes the shared feed at tick 47, or 2.35 seconds.
 
 At 2 m/s, compare shared freezes at 2.30, 2.35 and 2.40 seconds. The first trips the timeout, the second trips both checks, and the third trips only the distance limit. Switch to raw sensor loss at 2.40 seconds to see the watchdog run out of stopping room. The browser also offers 1.7 m/s to show how freezing just A can change the majority vote.

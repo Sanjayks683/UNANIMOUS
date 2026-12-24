@@ -97,4 +97,22 @@ function explain(run, tick) {
   return `${event} ${decision}${readings}${outcome}`.trim();
 }
 
-if (typeof module !== 'undefined') module.exports = {simulate, decode, gapAt, explain};
+// UART output from check_pair in the accelerated Splash Kit testbench.
+const simulatedPair = ['@0114023045FF310107020101000000C860', '@0114033046FF32030703000100000000AB'];
+
+function isPreset(log, fault) {
+  return log.speed === 20 && log.injected === 48 && log.fault === fault;
+}
+
+function decodePair(first, second) {
+  const available = decode(first);
+  const lost = decode(second);
+  if (!isPreset(available, 2) || !isPreset(lost, 3)) {
+    throw new Error('Expected shared freeze then raw loss, both at 2 m/s and 2.40 s.');
+  }
+  return {available, lost, ticks: Math.max(available.ticks, lost.ticks)};
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {simulate, decode, gapAt, explain, simulatedPair, decodePair};
+}

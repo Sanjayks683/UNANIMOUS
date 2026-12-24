@@ -15,12 +15,16 @@
 <body>
   <header><div class="bar"><strong>UNANIMOUS</strong><a href="https://github.com/Sanjayks683/UNANIMOUS">View repository</a></div></header>
   <main>
-    <div class="heading"><h1>When three controllers vote GO</h1><span id="source">Simulation</span></div>
-    <p>Two simulated warehouse robots approach the same barrier. One trusts the vote. The other checks the distance and the age of its sensor reading.</p>
+    <div class="heading">
+      <h1 id="title">When three controllers vote GO</h1>
+      <button id="compare">Compare the last 10 cm</button>
+    </div>
+    <p id="intro">Two simulated warehouse robots approach the same barrier. One trusts the vote. The other checks the distance and the age of its sensor reading.</p>
     <section aria-label="Robot braking replay">
+      <div class="origin"><span id="source">Simulation</span><span id="conditions"></span></div>
       <div class="floor">
-        <div class="lane"><div class="label">Majority vote <output id="voter"></output></div><div class="track"><div class="robot" id="first"></div></div></div>
-        <div class="lane"><div class="label">Safety monitor <output id="guard"></output></div><div class="track"><div class="robot" id="second"></div></div></div>
+        <div class="lane"><div class="label"><span id="topLane">Majority vote</span> <output id="voter"></output></div><div class="track"><div class="robot" id="first"></div></div></div>
+        <div class="lane"><div class="label"><span id="bottomLane">Safety monitor</span> <output id="guard"></output></div><div class="track"><div class="robot" id="second"></div></div></div>
       </div>
       <div class="playback">
         <button id="play">Replay incident</button>
@@ -28,20 +32,35 @@
         <output id="time" for="timeline"></output>
       </div>
       <p id="explanation" aria-live="polite"></p>
+      <div id="comparison" hidden>
+        <div class="outcomes"><div id="available"></div><div id="lost"></div></div>
+        <div class="steps">
+          <button id="freeze">Shared freeze</button>
+          <button id="distance">Distance brake</button>
+          <button id="timeout">Timeout brake</button>
+          <button id="finish">Final gaps</button>
+        </div>
+        <details>
+          <summary>View both validated serial records</summary>
+          <p id="records"></p>
+        </details>
+      </div>
     </section>
-    <div class="inputs">
+    <div class="inputs" id="controls">
       <label>Sensor failure<select id="fault"><option value="0">Healthy feed</option><option value="1">Controller A freezes</option><option value="2" selected>Shared feed freezes</option><option value="3">Raw sensor lost</option></select></label>
       <label>Speed<select id="speed"><option value="10">1 m/s</option><option value="17">1.7 m/s (simulation only)</option><option value="20" selected>2 m/s</option><option value="30">3 m/s</option></select></label>
       <div id="faultTime"><label for="injection">Fault at <span id="seconds"></span></label><input type="range" id="injection" min="0" max="68" value="47"></div>
     </div>
-    <details open>
+    <details open id="braking">
       <summary>Braking decision</summary>
       <p id="decision"></p>
       <div id="delays" aria-label="Delay before braking and predicted clearance"></div>
       <p id="marginNote"></p>
     </details>
-    <details>
+    <details id="reader">
       <summary>Read a PolarFire run</summary>
+      <p>For the paired replay, hold SW4 and SW5, tap SW3, then release both. Read the first result before tapping SW3 alone. Read the second result the same way. Each run takes about 11 seconds.</p>
+      <p id="progress" role="status"></p>
       <p>Finish a run and connect USB. Choose FlashPro5 channel C in desktop Chrome or Edge, or paste one complete serial record from a terminal at 115200 baud.</p>
       <button id="connect" hidden>Read USB record</button>
       <label>Serial record<input id="frame" spellcheck="false" autocomplete="off" autocapitalize="characters"></label>
