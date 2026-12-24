@@ -9,10 +9,14 @@ module splash #(
     output wire [7:0] leds,
     output wire tx
 );
-    // SW2 asserts immediately. Release passes through two clock edges.
+    wire device_ready;
+    splash_init init_monitor (.DEVICE_INIT_DONE(device_ready));
+
+    // Both configuration and SW2 must release before the two-clock synchronizer.
+    wire async_reset_n = device_ready && reset_n;
     logic [1:0] release_sync;
-    always_ff @(posedge clk or negedge reset_n) begin
-        if (!reset_n) release_sync <= 0;
+    always_ff @(posedge clk or negedge async_reset_n) begin
+        if (!async_reset_n) release_sync <= 0;
         else release_sync <= {release_sync[0], 1'b1};
     end
     wire reset = !release_sync[1];

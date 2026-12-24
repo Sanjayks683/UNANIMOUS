@@ -4,6 +4,8 @@ set out [file join $root build libero]
 if {[file exists $out]} {error "Move the existing build/libero directory before rebuilding"}
 new_project -location $out -name unanimous -hdl VERILOG -family PolarFire \
     -die MPF300T -package FCG484 -speed {-1} -part_range EXT
+create_and_configure_core -core_vlnv {Actel:SgCore:PF_INIT_MONITOR:2.0.308} \
+    -component_name {splash_init} -params {}
 foreach source {braking_monitor.sv approach.sv report_tx.sv splash.sv} {
     import_files -hdl_source [file join $root rtl $source]
 }

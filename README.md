@@ -27,7 +27,9 @@ The Python test compiles the RTL and compares its recorded decisions and final d
 
 ## Run on the Splash Kit
 
-The target is the MPF300T-1FCG484E on the Rev 4 MPF300-SPLASH-KIT. With licensed Libero SoC 2026.1 on PATH, run these commands from PowerShell in a clean checkout. The script stops after generating FPGA array data. Use Libero's Program Design flow to load the resulting project if the board is ready to be overwritten.
+The target is the MPF300T-1FCG484E on the Rev 4 MPF300-SPLASH-KIT. Download `PF_INIT_MONITOR` 2.0.308 from the Libero IP Catalog into the local vault. The [PolarFire initialization monitor](https://onlinedocs.microchip.com/oxy/GUID-6B69C1E4-1100-489D-9E27-D277F569B7B8-en-US-15/GUID-53EDF4B4-960A-4CFD-B8DF-88B1E3BB09BB.html) holds the design in reset until device configuration completes. Reset release takes two clock edges. The Icarus testbench drives the status signal to test this sequence.
+
+With licensed Libero SoC 2026.1 on PATH, run these commands from PowerShell in a clean checkout. The script stops after generating FPGA array data. Use Libero's Program Design flow to load the resulting project if the board is ready to be overwritten.
 
 ```powershell
 libero.exe "SCRIPT:$PWD/board/build.tcl"
@@ -65,7 +67,7 @@ Libero SoC 2026.1 routed both designs for the same MPF300T at 50 MHz. The curren
 | Build | 4-LUTs | Flip-flops | Logic elements | Math blocks | Worst setup slack | Worst hold slack |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Baseline](https://github.com/Sanjayks683/UNANIMOUS/commit/48f99e6) | 1,379 | 912 | 1,410 | 12 | +8.196 ns | +0.071 ns |
-| [Monitor](https://github.com/Sanjayks683/UNANIMOUS/commit/4496913) | 1,214 | 525 | 1,256 | 1 | +12.285 ns | +0.072 ns |
+| Current build with startup gating | 1,198 | 525 | 1,231 | 1 | +12.384 ns | +0.072 ns |
 
 To reproduce the comparison, run each revision's `board/build.tcl` in a separate clean checkout. Use the current `test/route.py` in each checkout to read the layout, resource and SmartTime reports. Both runs had 15 locked pins and met multi-corner timing. Placement can vary between builds.
 

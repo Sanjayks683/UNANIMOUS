@@ -1,4 +1,9 @@
 `timescale 1ns/1ps
+// Icarus drives only the configuration status used by the board logic.
+module splash_init (output logic DEVICE_INIT_DONE);
+    initial DEVICE_INIT_DONE = 0;
+endmodule
+
 module board_tb;
     reg clk = 0, reset_n = 0;
     reg [3:0] buttons_n = 15;
@@ -99,7 +104,15 @@ module board_tb;
     initial begin
         repeat (5) @(negedge clk);
         reset_n = 1;
-        repeat (6) @(negedge clk);
+        button(0, 8);
+        if (dut.reset !== 1 || dut.running !== 0 || tx !== 1)
+            $fatal(1, "Start accepted before device initialization");
+        #3 dut.init_monitor.DEVICE_INIT_DONE = 1;
+        @(negedge clk);
+        if (dut.reset !== 1) $fatal(1, "Early reset release");
+        @(negedge clk);
+        if (dut.reset !== 0) $fatal(1, "Reset held after synchronization");
+        repeat (4) @(negedge clk);
         if (leds !== 2 || tx !== 1) $fatal(1, "Idle state");
         button(0, 2);
         if (dut.running) $fatal(1, "Accepted bounce");
