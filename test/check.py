@@ -61,9 +61,11 @@ def expected(speed, fault, when):
 
 
 def sweep():
-    rows = run_simulation('sweep', 'rtl/approach.sv', 'test/sweep.sv')
+    rows = run_simulation('sweep', 'rtl/braking_monitor.sv', 'rtl/approach.sv', 'test/sweep.sv')
     seen = set()
     outcomes = Counter()
+    phases = Counter()
+    healthy_brake = {}
     for line in rows.splitlines():
         if not line or not line[0].isdigit():
             continue
@@ -73,6 +75,14 @@ def sweep():
         seen.add(case)
         reference = expected(*case)
         assert actual == reference, (case, actual, reference)
+        if fault == 0:
+            healthy_brake[speed] = actual[4]
+        elif actual[1] == 0:
+            phases[fault, 'after finish'] += 1
+        elif when > healthy_brake[speed]:
+            phases[fault, 'after brake'] += 1
+        else:
+            phases[fault, 'through brake'] += 1
         if fault <= 1:
             assert min(actual[-2:]) > 0, case
         if fault == 2:
@@ -80,13 +90,16 @@ def sweep():
         outcomes[fault, actual[-2] == 0, actual[-1] == 0] += 1
     assert len(seen) == 21 * (1 + 3 * 131)
     print(f'{len(seen)} RTL trajectories matched the reference model')
+    print('fault, injection relative to healthy run, cases')
+    for key, count in sorted(phases.items()):
+        print(*key, count)
     print('input fault, voter hit, protected hit, cases')
     for key, count in sorted(outcomes.items()):
         print(*key, count)
 
 
 def board_test():
-    serial = run_simulation('board_tb', 'rtl/approach.sv', 'rtl/report_tx.sv',
+    serial = run_simulation('board_tb', 'rtl/braking_monitor.sv', 'rtl/approach.sv', 'rtl/report_tx.sv',
                             'rtl/splash.sv', 'test/board_tb.sv')
     frames = [line for line in serial.splitlines() if line.startswith('@')]
     assert len(frames) == 4
@@ -104,5 +117,6 @@ def board_test():
 
 
 if __name__ == '__main__':
+    run_simulation('monitor_tb', 'rtl/braking_monitor.sv', 'test/monitor_tb.sv')
     sweep()
     board_test()

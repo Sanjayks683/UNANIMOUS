@@ -34,7 +34,7 @@ python test/route.py
 
 Press SW2 to reset. Hold SW3 to cycle between LED1, LED2 and LED3 for 1, 2 and 3 m/s. Release to start. Press SW4 for one frozen controller, SW5 for a shared freeze or SW6 for raw sensor loss. A fault held when SW3 is released takes effect at tick zero. The first fault sticks. If several arrive together, SW6 takes priority over SW5, then SW4. A tap of SW3 restarts at the same speed. Each 50 ms of motion takes 150 ms on the board.
 
-During the approach, lit LEDs show feasible delays at the last braking decision. After the run, LED8 and LED7 mean contact for the voter and supervised robot respectively. LED6 through LED4 show GO votes at the first supervised brake. LED2 and LED1 encode the reason in binary (1 for distance or vote, 2 for stale shared data, 3 for raw loss). A collision can occur before any brake is issued. Channel C repeats the last record at 115200 baud, 8N1. Keep the adapter connected to retain the record until restart or reset.
+During the approach, lit LEDs show feasible delays at the last braking decision. After the run, LED8 and LED7 mean contact for the voter and supervised robot respectively. LED6 through LED4 show GO votes at the first supervised brake. LED2 and LED1 encode the reason in binary (1 for distance or vote, 2 for stale shared data, 3 for raw loss). The reason gives timeouts priority when the distance check also triggers. The voting robot can hit the barrier without issuing a brake. Channel C repeats the last record at 115200 baud, 8N1. Keep the adapter connected to retain the record until restart or reset.
 
 Pin assignments come from sheets 8, 10, 11 and 20 of the [Microchip Rev 4 schematic](https://ww1.microchip.com/downloads/aemDocuments/documents/FPGA/ProductDocuments/ReferenceManuals/POLARFIRE_SPLASH+KIT_REV-4_SCH_010423_01.pdf). The buttons pull low and the LEDs light high. Only R4 transmits to FTDI. The timing constraints exclude asynchronous external inputs and unclocked outputs. The 50 MHz clock drives all internal logic.
 
@@ -42,7 +42,9 @@ Pin assignments come from sheets 8, 10, 11 and 20 of the [Microchip Rev 4 schema
 
 A model tick represents 50 ms. The controllers compare distance with the space needed to coast one tick and brake at 2 m/s². A, B and C keep an extra 20, 10 and 0 mm respectively. The voter brakes when at least two controllers request it. Each robot latches its first brake command.
 
-A single fault freezes A. A shared freeze keeps delivering an old sample to all three controllers. The supervisor checks the protected robot's current simulated gap and counts ticks since the last new sample. After three stale ticks it brakes even if the vote is still GO. With raw sensor loss the supervisor also loses the distance check. The eight margin bits indicate positive clearance after zero through seven extra ticks of travel.
+A single fault freezes A. A shared freeze keeps delivering an old sample to all three controllers. The separate braking monitor receives the shared sample ID, local tick, majority decision, braking limit, raw distance and a raw-valid bit. It subtracts the shared ID from the local tick to measure age. A changing distance with a repeated ID still triggers the watchdog. Repeated distances with fresh IDs pass the freshness check. After three stale ticks it brakes even if the vote is still GO. With raw sensor loss the supervisor also loses the distance check. The eight margin bits use the simulator's true position to predict positive clearance after zero through seven extra ticks of travel, including during raw sensor loss.
+
+The FPGA registers the decision one 50 MHz cycle (20 ns) after a model tick. That interval excludes switch synchronization, 10 ms of debounce, the wait for a tick (up to 150 ms) and the three-sample timeout.
 
 ## Limits
 
